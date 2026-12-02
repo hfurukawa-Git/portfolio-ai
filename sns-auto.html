@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>リールの自動作成・自動投稿 | 古川 裕世 ポートフォリオ</title>
+<meta name="description" content="AIが毎週トレンドを調べて台本を書き、リール動画・表紙・投稿文まで自動で作成。承認したものだけを決まった時刻に自動投稿し、コメントの合言葉には自動でDMを送ります。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="リールの自動作成・自動投稿 | 古川 裕世 ポートフォリオ">
+<meta property="og:description" content="リールづくりも投稿も、週10分の確認だけに。インスタ運用の自動化の事例。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230e6b66%22/%3E%3Cpath d=%22M18 34l10 10 18-22%22 stroke=%22white%22 stroke-width=%226%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* ポートフォリオ本体（index.html）と同じ色・文字の決まり */
+:root {
+  --bg: #f2f5f5; --surface: #ffffff; --ink: #18252b; --muted: #5b6b72; --line: #d5dee0;
+  --accent: #0e6b66; --accent-soft: #dcefed; --warn: #b5541b; --warn-soft: #f8e6da; --off: #8a979c;
+  --font-display: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181b; --surface: #182226; --ink: #e4ecee; --muted: #9aabb1; --line: #2c3a3f;
+    --accent: #5cc2b9; --accent-soft: #173a38; --warn: #f0965e; --warn-soft: #3d2618; --off: #6d7c81;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181b; --surface: #182226; --ink: #e4ecee; --muted: #9aabb1; --line: #2c3a3f;
+  --accent: #5cc2b9; --accent-soft: #173a38; --warn: #f0965e; --warn-soft: #3d2618; --off: #6d7c81;
+  color-scheme: dark;
+}
+html { -webkit-text-size-adjust: 100%; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.85;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: inherit; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 24px 80px; display: grid; gap: 80px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.4; }
+h1, h2, h3, p, li, summary { word-break: auto-phrase; }
+.bx { word-break: keep-all; overflow-wrap: anywhere; }
+p, li, dd, summary { text-wrap: pretty; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+.prose { max-width: 38em; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; }
+
+/* 上の帯 */
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.topbar a { text-decoration: none; font-weight: 700; color: var(--accent); white-space: nowrap; }
+@media (max-width: 560px) { .topbar span { display: none; } }
+
+/* ファーストビュー */
+.hero { display: grid; gap: 20px; }
+.hero h1 { font-size: clamp(32px, 6vw, 54px); font-weight: 900; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lead { font-size: 17px; max-width: 34em; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.btn { display: inline-block; padding: 12px 28px; border-radius: 999px; background: var(--warn); color: var(--surface); font-weight: 700; text-decoration: none; border: 0; }
+.btn:hover { background: var(--accent); }
+.link { font-weight: 700; color: var(--accent); text-decoration: none; }
+.forwho { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.forwho b { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.chip { font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+
+/* 区切りの見出し */
+.sec { display: grid; gap: 24px; }
+.sec-head { display: grid; gap: 8px; }
+.sec-head h2 { font-size: clamp(24px, 3.6vw, 32px); font-weight: 900; }
+
+/* 悩み */
+.pains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pains li { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 6px; font-weight: 700; line-height: 1.7; }
+
+/* 取り戻せる時間 */
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.calc > div { background: var(--surface); padding: 20px 22px; display: grid; gap: 14px; align-content: start; }
+.calc label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.calc select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.calc .res { background: var(--accent-soft); }
+.big { font-family: var(--font-display); font-size: clamp(34px, 6vw, 48px); font-weight: 900; color: var(--accent); line-height: 1.2; }
+.big small { font-family: var(--font-body); font-size: 16px; font-weight: 700; }
+.note { font-size: 12px; color: var(--muted); }
+
+/* デモ：メモが議事録になるまで */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.memo { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 6px; font-size: 14px; }
+.memo h3, .out h3 { font-family: var(--font-body); font-size: 13px; color: var(--muted); font-weight: 700; }
+.memo p { line-height: 1.75; }
+.memo .who { font-weight: 700; color: var(--accent); }
+.memo .chat { color: var(--off); }
+.out { display: grid; gap: 12px; }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; color: var(--off); }
+.steps li i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 12px; }
+.steps li.on { color: var(--ink); }
+.steps li.on i { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; font-size: 14px; display: grid; gap: 8px; }
+.panel dl { margin: 0; display: grid; gap: 4px; }
+.panel dl div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; }
+.panel dt { color: var(--muted); }
+.panel dd { margin: 0; }
+.panel .mail { white-space: pre-line; line-height: 1.8; }
+.panel table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.panel th, .panel td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.panel th { font-size: 12px; color: var(--muted); font-weight: 500; }
+mark { background: var(--warn-soft); color: var(--warn); font-weight: 700; padding: 0 4px; border-radius: 3px; }
+.run { justify-self: start; padding: 12px 24px; border-radius: 999px; border: 0; background: var(--accent); color: var(--surface); font-weight: 700; }
+.run:hover { background: var(--ink); }
+.run:disabled { background: var(--off); cursor: default; }
+
+/* チーム */
+.boss { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 16px 18px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; }
+.boss .face, .mate .face { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--surface); font-family: var(--font-display); font-weight: 900; font-size: 18px; grid-row: span 2; }
+.boss b { font-size: 17px; }
+.boss em, .mate em { font-style: normal; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stage { display: grid; gap: 8px; align-content: start; }
+.stage h3 { font-family: var(--font-body); font-size: 14px; font-weight: 700; color: var(--accent); padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+.stage h3 small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+.mate { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; transition: border-color .2s, background .2s; }
+.mate .face { width: 34px; height: 34px; font-size: 14px; background: var(--muted); }
+.mate b { font-size: 14px; }
+.mate.on { border-color: var(--warn); background: var(--warn-soft); }
+.mate.on .face { background: var(--warn); }
+
+/* 文章で頼む */
+.asks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.asks button { text-align: left; font-size: 14px; line-height: 1.6; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+.asks button:hover { background: var(--accent-soft); }
+.asks button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.route { display: grid; gap: 8px; padding: 14px 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chain span { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700; }
+.chain span.top { background: var(--ink); color: var(--surface); }
+.chain span.end { background: var(--warn-soft); color: var(--warn); }
+.chain i { font-style: normal; color: var(--muted); }
+.route p { font-size: 14px; color: var(--muted); }
+
+/* 約束 */
+.promises { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: p; }
+.promises li { counter-increment: p; position: relative; display: grid; gap: 4px; padding: 18px 18px 18px 60px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.promises li::before { content: counter(p); position: absolute; left: 18px; top: 18px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-family: var(--font-data); font-weight: 500; }
+.promises b { font-size: 16px; }
+.promises span { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+/* 始め方 */
+.start { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.start li { display: grid; gap: 4px; align-content: start; padding: 16px 18px; border-top: 3px solid var(--accent); background: var(--surface); }
+.start b { font-size: 15px; }
+.start span { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+/* よくある質問 */
+.faq { display: grid; gap: 8px; }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; }
+.faq summary { cursor: pointer; font-weight: 700; }
+.faq summary::marker { color: var(--accent); }
+.faq p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+
+/* 最後の相談 */
+.closing { display: grid; gap: 14px; padding: 28px; background: var(--surface); border: 2px solid var(--warn); border-radius: 12px; }
+.closing h2 { font-size: clamp(22px, 3.4vw, 30px); }
+.back { text-align: center; font-size: 14px; }
+
+@media (max-width: 720px) {
+  .wrap { gap: 64px; }
+  .pains, .calc, .demo, .promises, .start { grid-template-columns: 1fr; }
+  .stages { grid-template-columns: 1fr 1fr; }
+  .closing { padding: 20px; }
+}
+@media (max-width: 420px) { .stages { grid-template-columns: 1fr; } }
+
+/* Case 08：リールの自動作成・自動投稿 */
+.week { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; }
+.week li { display: grid; gap: 6px; align-content: start; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.week li:nth-child(3) { border: 2px solid var(--warn); }
+.week b { font-size: 16px; }
+.week em { font-style: normal; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.who { justify-self: start; font-size: 11px; font-weight: 700; padding: 1px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.who.auto { background: var(--accent-soft); color: var(--accent); }
+.types { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.type { display: grid; gap: 4px; align-content: start; padding: 14px 16px; background: var(--surface); border-top: 3px solid var(--accent); border-radius: 0 0 6px 6px; }
+.type b { font-size: 15px; }
+.type em { font-style: normal; font-size: 13px; color: var(--muted); line-height: 1.65; }
+.proof { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.proof li { display: grid; gap: 4px; align-content: start; padding: 20px; background: var(--surface); }
+.proof b { font-family: var(--font-display); font-size: 34px; font-weight: 900; color: var(--accent); line-height: 1.2; }
+.proof span { font-size: 13px; color: var(--muted); line-height: 1.7; }
+@media (max-width: 720px) { .proof { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="index.html">← ポートフォリオに戻る</a>
+    <span>業務自動化・AI活用サポート　古川 裕世</span>
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow">Case 08 ・ SNS運用の自動化</p>
+    <h1>リールづくりも投稿も、<br><em>週10分の確認だけ</em>に。</h1>
+    <p class="lead">AIが毎週トレンドを調べて8本の台本を書き、動画・表紙・投稿文まで自動で作ります。人が見て承認したものだけが、決まった曜日・時刻に自動で投稿されます。コメントの合言葉には、自動でDMをお送りします。</p>
+    <div class="actions">
+      <a class="btn" href="#contact">無料で相談する（30分）</a>
+      <a class="link" href="#flow">1週間の流れを見る ↓</a>
+    </div>
+    <div class="forwho"><b>こんな方へ</b>
+      <span class="chip">インスタで集客したいお店・個人事業</span>
+      <span class="chip">投稿のネタと時間が続かない</span>
+      <span class="chip">動画の編集に手が回らない</span>
+    </div>
+  </header>
+
+  <section class="sec" aria-labelledby="h-pain">
+    <div class="sec-head">
+      <p class="eyebrow">Before</p>
+      <h2 id="h-pain">「続けること」が、いちばん大変</h2>
+    </div>
+    <ul class="pains">
+      <li>何を投稿するか考えるだけで、1時間たっている</li>
+      <li>動画の編集と投稿文づくりが、営業後の夜にずれ込む</li>
+      <li>コメントへの返事が遅れ、せっかくの相談を逃す</li>
+    </ul>
+  </section>
+
+  <section class="sec" id="flow" aria-labelledby="h-flow">
+    <div class="sec-head">
+      <p class="eyebrow">Flow</p>
+      <h2 id="h-flow">1週間の流れ（人がやるのは、3の確認だけ）</h2>
+    </div>
+    <ol class="week">
+      <li><span class="who auto">自動</span><b>1. 日曜：AIが原案を8本</b><em>その週のトレンドを調べて記録し、決めておいた「題材リスト」にある事実だけを使って台本を書きます。</em></li>
+      <li><span class="who auto">自動</span><b>2. 動画・表紙・投稿文ができる</b><em>台本から1分ほどのリール動画と表紙、ハッシュタグつきの投稿文を作り、「確認待ち」に並べます。</em></li>
+      <li><span class="who">あなた</span><b>3. 見て、承認する（週10分）</b><em>動画と投稿文を見て、OKなら「承認済み」へ。直したいところは文章で頼めば作り直し、やめる回は見送りへ。</em></li>
+      <li><span class="who auto">自動</span><b>4. 決まった時刻に投稿</b><em>月・水・金・土の12時と19時に、承認したものを順番に投稿。パソコンの電源が切れていても、クラウドで動きます。</em></li>
+      <li><span class="who auto">自動</span><b>5. コメントの合言葉にDM</b><em>15分ごとにコメントを確かめ、「見本」などの合言葉があれば、その方に1回だけDMで資料をお送りします。</em></li>
+      <li><span class="who auto">自動</span><b>6. 数字を記録</b><em>フォロワー数と、リールごとの再生・保存・シェアを記録。次の週の原案づくりに生かします。</em></li>
+    </ol>
+  </section>
+
+  <section class="sec" aria-labelledby="h-types">
+    <div class="sec-head">
+      <p class="eyebrow">Formats</p>
+      <h2 id="h-types">見てもらえる「型」を5つ用意</h2>
+      <p class="prose">同じ内容でも、型を変えると最後まで見てもらいやすくなります。台本は、この型のどれかで書きます。</p>
+    </div>
+    <div class="types">
+      <div class="type"><b>ビフォーアフター</b><em>手作業だったころ → 仕組みにしたあと。変化がひと目で分かる</em></div>
+      <div class="type"><b>クイズ・間違い探し</b><em>「このシフト表、どこがおかしい？」と考えてもらい、コメントで答え合わせ</em></div>
+      <div class="type"><b>3ステップ</b><em>「やることはこれだけ」を3つに絞って見せる</em></div>
+      <div class="type"><b>頭の中・誰が書いた？</b><em>「店長の頭の中」「この文章、誰が書いた？」で、AIや仕組みの意外さを見せる</em></div>
+      <div class="type"><b>1人の物語</b><em>あるお客様の52日のように、1人の流れで語る</em></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-rule">
+    <div class="sec-head">
+      <p class="eyebrow">Safety</p>
+      <h2 id="h-rule">お店の信用を守る、4つの決まり</h2>
+    </div>
+    <ol class="promises">
+      <li><b>承認したものしか投稿しない</b><span>AIが作った動画も投稿文も、人が見てOKを出すまで外には出ません。承認がない回は、投稿されずに飛ばされます。</span></li>
+      <li><b>盛らない・作らない</b><span>使ってよい数字や事実は「題材リスト」に書いたものだけ。リストにないことは、動画にしません。</span></li>
+      <li><b>DMは1人に1回</b><span>同じコメントに2回送ることはありません。相手が返事をくれたら、そこから先は人が自分の言葉でお返しします。</span></li>
+      <li><b>インスタの公式の方法で投稿</b><span>Meta（インスタの運営会社）が公開している方法で投稿します。ログイン用の鍵はファイルに書かず、期限が来る前に自動で延長します。</span></li>
+    </ol>
+  </section>
+
+  <section class="sec" aria-labelledby="h-proof">
+    <div class="sec-head">
+      <p class="eyebrow">Proof</p>
+      <h2 id="h-proof">自分のアカウントで、実際に動かしています</h2>
+    </div>
+    <ul class="proof">
+      <li><b>6本</b><span>台本 → 動画 → 承認 → 自動投稿の流れで、実際にインスタに公開したリール（2026年11〜12月）</span></li>
+      <li><b>週8本</b><span>月・水・金・土の12時と19時に投稿する設定（曜日と本数は変えられます）</span></li>
+      <li><b>週10分</b><span>人がやるのは、動画と投稿文の確認と承認だけ</span></li>
+    </ul>
+    <p class="note">自動で付けられないもの：インスタの「音楽を追加」の曲は、公式の自動投稿では付けられません。曲を付けたい回だけ、スマホから手で投稿します。</p>
+  </section>
+
+  <section class="sec" aria-labelledby="h-faq">
+    <div class="sec-head">
+      <p class="eyebrow">FAQ</p>
+      <h2 id="h-faq">よくあるご質問</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>お店の内容で、作れますか？</summary>
+        <p>はい。お店で使ってよい写真・メニュー・数字を「題材リスト」にまとめ、それをもとに台本を作ります。美容室なら、新しいスタイル・季節のメニュー・初めての方への案内などが題材になります。</p>
+      </details>
+      <details>
+        <summary>勝手に変な投稿がされませんか？</summary>
+        <p>承認したものしか投稿されません。投稿されたものは記録に残り、インスタのアプリでもいつでも確認できます。止めたいときは、すぐに止められます。</p>
+      </details>
+      <details>
+        <summary>インスタ以外でも使えますか？</summary>
+        <p>今はインスタのリールに対応しています。ほかのSNSは、それぞれの公式の投稿方法を確かめたうえでご相談ください。</p>
+      </details>
+      <details>
+        <summary>費用はどれくらいかかりますか？</summary>
+        <p>仕組みの準備・設定の費用と、毎週の運用をどこまでお手伝いするかで変わります。投稿の頻度やご希望を伺って、お見積りします。</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="closing" id="contact">
+    <h2>「続かない」を、仕組みで終わらせませんか。</h2>
+    <p class="prose">今のアカウントの状況と、投稿したい内容を伺います。初回のご相談（30分）は無料です。お話を聞くだけでも、まったく問題ありません。</p>
+    <div class="actions">
+      <a class="btn" href="https://www.chatwork.com/2uzx9uftcqiow" target="_blank" rel="noopener">Chatworkで相談する</a>
+      <span class="note">「インスタの相談」と送るだけで始められます</span>
+    </div>
+  </footer>
+
+  <p class="back"><a class="link" href="index.html">← ほかの事例を見る</a></p>
+</div>
+<script>
+// ---- スマホでも言葉の途中で改行しないように、文節の切れ目にだけ改行の目印（<wbr>）を入れる ----
+// ブラウザに入っている日本語の単語の区切り（Intl.Segmenter）を使い、助詞・送りがな・句読点・かっこを前後の言葉にくっつけて文節にする。
+// あとから表示される文（デモの結果など）も同じように処理する。区切りの機能がない古いブラウザでは、今までどおり。
+(function () {
+  if (!window.Intl || !Intl.Segmenter) return;
+  var seg = new Intl.Segmenter("ja", { granularity: "word" });
+  var KANJI = /[㐀-鿿々〆]/, KATA = /[ァ-ヺー]/; // カタカナ（中黒「・」は含めない）
+  var HIRA_ONLY = /^[ぁ-ゟー]+$/;
+  var OPEN_END = /[「『（(［\[【〈《“‘¥￥#＃]$/;               // この文字で終わったら、次とくっつける
+  var NO_START = /^[、。，．,.・：:；;？?！!」』）)］\]】〉》”’ー〜～…%％]/; // この文字は行の頭に来ないよう前にくっつける
+  var BREAK_END = /[、。，．！？!?\s]$/;
+  var JP = /[぀-ヿ㐀-鿿]/;
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, CODE: 1, PRE: 1, SVG: 1, TITLE: 1 };
+  var done = new WeakSet();
+
+  function phrases(text) {
+    var out = [];
+    Array.from(seg.segment(text), function (s) { return s.segment; }).forEach(function (w) {
+      var last = out[out.length - 1];
+      if (last === undefined) { out.push(w); return; }
+      var l = last.slice(-1), f = w.charAt(0);
+      var core = last.replace(/[「『（(【〈《“‘\s]/g, "");
+      var join =
+        OPEN_END.test(last) || NO_START.test(w) || /^\s+$/.test(w) ||
+        (HIRA_ONLY.test(w) && !BREAK_END.test(last) && (w.length <= 3 || KANJI.test(l) || KATA.test(l))) || // 助詞・送りがな（「ばらばら」のような長い言葉は分ける）
+        ((KANJI.test(l) && KANJI.test(f)) || (KATA.test(l) && KATA.test(f))) ||   // 漢字どうし・カタカナどうし
+        ((KANJI.test(l) || KATA.test(l)) && (KANJI.test(f) || KATA.test(f)) && (last + w).length <= 7) || // 「シフト作成」「月次レポート」（長くなりすぎない範囲）
+        (/[0-9０-９]$/.test(last) && (KANJI.test(f) || /^[%％]/.test(w))) ||       // 「13名」「26%」
+        (/^[0-9０-９]/.test(w) && KANJI.test(l) && core.length <= 1) ||           // 「月8日」「約0.2円」
+        (core.length <= 2 && !BREAK_END.test(last) && !/[A-Za-z0-9]$/.test(last)); // 「あの人」のように短い言葉は次とつなぐ
+      if (join) out[out.length - 1] += w; else out.push(w);
+    });
+    return out;
+  }
+
+  function processText(node) {
+    if (done.has(node)) return;
+    done.add(node);
+    var text = node.data;
+    if (text.length < 4 || !JP.test(text)) return;
+    var p = node.parentNode;
+    for (var a = p; a && a !== document.body; a = a.parentNode) {
+      if (SKIP[a.nodeName.toUpperCase()] || (a.classList && a.classList.contains("cal"))) return; // 予約カレンダーの細い枠は、今までどおり1文字ずつ折り返す
+    }
+    var parts = phrases(text);
+    p.classList && p.classList.add("bx");
+    if (parts.length < 2) return;
+    var frag = document.createDocumentFragment();
+    parts.forEach(function (s, i) {
+      if (i) frag.appendChild(document.createElement("wbr"));
+      // 閉じかっこのすぐ後ろで改行されないよう、見えないつなぎの文字を入れる（「戻った」｜と → 「戻った」と）
+      var t = document.createTextNode(s.replace(/([」』）)】〉》])(?=[^\s])/g, "$1⁠"));
+      done.add(t);
+      frag.appendChild(t);
+    });
+    p.replaceChild(frag, node);
+  }
+
+  function processTree(root) {
+    if (root.nodeType === 3) { processText(root); return; }
+    if (root.nodeType !== 1 || SKIP[root.nodeName.toUpperCase()]) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [], n;
+    while ((n = walker.nextNode())) list.push(n);
+    list.forEach(processText);
+  }
+
+  var observer = new MutationObserver(function (records) {
+    observer.disconnect();
+    records.forEach(function (r) {
+      if (r.type === "characterData") { done.delete(r.target); processText(r.target); }
+      else Array.prototype.forEach.call(r.addedNodes, processTree);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  processTree(document.body);
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+</body>
+</html>
