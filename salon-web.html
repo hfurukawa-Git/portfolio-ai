@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ホームページとWeb予約 | 古川 裕世 ポートフォリオ</title>
+<meta name="description" content="美容室・ネイル・エステ向けに、ホームページと、空いている時間を選んでその場で予約できる仕組み、お店用の管理画面をひとつに。サーバー代のかからない構成です。デモのサロンを公開中。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ホームページとWeb予約 | 古川 裕世 ポートフォリオ">
+<meta property="og:description" content="ホームページから、その場で予約確定まで。サロン向けのホームページとWeb予約の事例。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230e6b66%22/%3E%3Cpath d=%22M18 34l10 10 18-22%22 stroke=%22white%22 stroke-width=%226%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* ポートフォリオ本体（index.html）と同じ色・文字の決まり */
+:root {
+  --bg: #f2f5f5; --surface: #ffffff; --ink: #18252b; --muted: #5b6b72; --line: #d5dee0;
+  --accent: #0e6b66; --accent-soft: #dcefed; --warn: #b5541b; --warn-soft: #f8e6da; --off: #8a979c;
+  --font-display: "Zen Old Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "Consolas", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11181b; --surface: #182226; --ink: #e4ecee; --muted: #9aabb1; --line: #2c3a3f;
+    --accent: #5cc2b9; --accent-soft: #173a38; --warn: #f0965e; --warn-soft: #3d2618; --off: #6d7c81;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11181b; --surface: #182226; --ink: #e4ecee; --muted: #9aabb1; --line: #2c3a3f;
+  --accent: #5cc2b9; --accent-soft: #173a38; --warn: #f0965e; --warn-soft: #3d2618; --off: #6d7c81;
+  color-scheme: dark;
+}
+html { -webkit-text-size-adjust: 100%; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.85;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: inherit; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 24px 80px; display: grid; gap: 80px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.4; }
+h1, h2, h3, p, li, summary { word-break: auto-phrase; }
+.bx { word-break: keep-all; overflow-wrap: anywhere; }
+p, li, dd, summary { text-wrap: pretty; }
+p { margin: 0; }
+.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: .12em; color: var(--accent); text-transform: uppercase; }
+.prose { max-width: 38em; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; cursor: pointer; }
+
+/* 上の帯 */
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.topbar a { text-decoration: none; font-weight: 700; color: var(--accent); white-space: nowrap; }
+@media (max-width: 560px) { .topbar span { display: none; } }
+
+/* ファーストビュー */
+.hero { display: grid; gap: 20px; }
+.hero h1 { font-size: clamp(32px, 6vw, 54px); font-weight: 900; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero .lead { font-size: 17px; max-width: 34em; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.btn { display: inline-block; padding: 12px 28px; border-radius: 999px; background: var(--warn); color: var(--surface); font-weight: 700; text-decoration: none; border: 0; }
+.btn:hover { background: var(--accent); }
+.link { font-weight: 700; color: var(--accent); text-decoration: none; }
+.forwho { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.forwho b { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.chip { font-size: 13px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+
+/* 区切りの見出し */
+.sec { display: grid; gap: 24px; }
+.sec-head { display: grid; gap: 8px; }
+.sec-head h2 { font-size: clamp(24px, 3.6vw, 32px); font-weight: 900; }
+
+/* 悩み */
+.pains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.pains li { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--warn); border-radius: 6px; font-weight: 700; line-height: 1.7; }
+
+/* 取り戻せる時間 */
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.calc > div { background: var(--surface); padding: 20px 22px; display: grid; gap: 14px; align-content: start; }
+.calc label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.calc select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.calc .res { background: var(--accent-soft); }
+.big { font-family: var(--font-display); font-size: clamp(34px, 6vw, 48px); font-weight: 900; color: var(--accent); line-height: 1.2; }
+.big small { font-family: var(--font-body); font-size: 16px; font-weight: 700; }
+.note { font-size: 12px; color: var(--muted); }
+
+/* デモ：メモが議事録になるまで */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.memo { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: grid; gap: 6px; font-size: 14px; }
+.memo h3, .out h3 { font-family: var(--font-body); font-size: 13px; color: var(--muted); font-weight: 700; }
+.memo p { line-height: 1.75; }
+.memo .who { font-weight: 700; color: var(--accent); }
+.memo .chat { color: var(--off); }
+.out { display: grid; gap: 12px; }
+.steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.steps li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 14px; color: var(--off); }
+.steps li i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 12px; }
+.steps li.on { color: var(--ink); }
+.steps li.on i { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; font-size: 14px; display: grid; gap: 8px; }
+.panel dl { margin: 0; display: grid; gap: 4px; }
+.panel dl div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 8px; }
+.panel dt { color: var(--muted); }
+.panel dd { margin: 0; }
+.panel .mail { white-space: pre-line; line-height: 1.8; }
+.panel table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.panel th, .panel td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.panel th { font-size: 12px; color: var(--muted); font-weight: 500; }
+mark { background: var(--warn-soft); color: var(--warn); font-weight: 700; padding: 0 4px; border-radius: 3px; }
+.run { justify-self: start; padding: 12px 24px; border-radius: 999px; border: 0; background: var(--accent); color: var(--surface); font-weight: 700; }
+.run:hover { background: var(--ink); }
+.run:disabled { background: var(--off); cursor: default; }
+
+/* チーム */
+.boss { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; align-items: center; padding: 16px 18px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 8px; }
+.boss .face, .mate .face { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--surface); font-family: var(--font-display); font-weight: 900; font-size: 18px; grid-row: span 2; }
+.boss b { font-size: 17px; }
+.boss em, .mate em { font-style: normal; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stage { display: grid; gap: 8px; align-content: start; }
+.stage h3 { font-family: var(--font-body); font-size: 14px; font-weight: 700; color: var(--accent); padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+.stage h3 small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+.mate { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: center; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; transition: border-color .2s, background .2s; }
+.mate .face { width: 34px; height: 34px; font-size: 14px; background: var(--muted); }
+.mate b { font-size: 14px; }
+.mate.on { border-color: var(--warn); background: var(--warn-soft); }
+.mate.on .face { background: var(--warn); }
+
+/* 文章で頼む */
+.asks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
+.asks button { text-align: left; font-size: 14px; line-height: 1.6; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; }
+.asks button:hover { background: var(--accent-soft); }
+.asks button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.route { display: grid; gap: 8px; padding: 14px 16px; background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chain span { padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700; }
+.chain span.top { background: var(--ink); color: var(--surface); }
+.chain span.end { background: var(--warn-soft); color: var(--warn); }
+.chain i { font-style: normal; color: var(--muted); }
+.route p { font-size: 14px; color: var(--muted); }
+
+/* 約束 */
+.promises { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: p; }
+.promises li { counter-increment: p; position: relative; display: grid; gap: 4px; padding: 18px 18px 18px 60px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.promises li::before { content: counter(p); position: absolute; left: 18px; top: 18px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-family: var(--font-data); font-weight: 500; }
+.promises b { font-size: 16px; }
+.promises span { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+/* 始め方 */
+.start { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.start li { display: grid; gap: 4px; align-content: start; padding: 16px 18px; border-top: 3px solid var(--accent); background: var(--surface); }
+.start b { font-size: 15px; }
+.start span { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+/* よくある質問 */
+.faq { display: grid; gap: 8px; }
+.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 18px; }
+.faq summary { cursor: pointer; font-weight: 700; }
+.faq summary::marker { color: var(--accent); }
+.faq p { margin-top: 8px; color: var(--muted); font-size: 14px; }
+
+/* 最後の相談 */
+.closing { display: grid; gap: 14px; padding: 28px; background: var(--surface); border: 2px solid var(--warn); border-radius: 12px; }
+.closing h2 { font-size: clamp(22px, 3.4vw, 30px); }
+.back { text-align: center; font-size: 14px; }
+
+@media (max-width: 720px) {
+  .wrap { gap: 64px; }
+  .pains, .calc, .demo, .promises, .start { grid-template-columns: 1fr; }
+  .stages { grid-template-columns: 1fr 1fr; }
+  .closing { padding: 20px; }
+}
+@media (max-width: 420px) { .stages { grid-template-columns: 1fr; } }
+
+/* Case 07：ホームページとWeb予約 */
+.parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.part { position: relative; display: grid; gap: 6px; align-content: start; padding: 20px 18px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.part-no { justify-self: start; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-family: var(--font-data); }
+.part b { font-size: 17px; }
+.part em { font-style: normal; font-size: 14px; color: var(--muted); line-height: 1.7; }
+.phone-row { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.phone { display: grid; gap: 8px; padding: 16px; background: var(--surface); border: 8px solid var(--ink); border-radius: 28px; }
+.ph-head { text-align: center; font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.ph-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 14px; }
+.ph-step i { grid-row: span 2; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--surface); display: grid; place-items: center; font-style: normal; font-size: 12px; font-family: var(--font-data); }
+.ph-step span { font-weight: 700; }
+.ph-step small { color: var(--muted); font-size: 12px; }
+.ph-times { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
+.ph-times b { font-family: var(--font-data); font-weight: 500; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.ph-times b.sel { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.ph-done { text-align: center; font-weight: 700; color: var(--accent); padding: 8px; border-radius: 8px; background: var(--accent-soft); }
+.after-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+.after-list li { display: grid; gap: 2px; padding-left: 14px; border-left: 3px solid var(--accent); }
+.after-list b { font-size: 16px; }
+.after-list span { font-size: 14px; color: var(--muted); line-height: 1.75; }
+.speed { display: grid; gap: 10px; padding: 20px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.sp-row { display: grid; grid-template-columns: 9em minmax(0, 1fr) 5em; gap: 12px; align-items: center; font-size: 14px; }
+.sp-row i { display: block; height: 14px; border-radius: 7px; background: var(--line); width: var(--w); }
+.sp-row i.good { background: var(--accent); }
+.sp-row b { font-family: var(--font-data); text-align: right; }
+@media (max-width: 720px) {
+  .parts, .phone-row { grid-template-columns: 1fr; }
+  .phone { max-width: 340px; }
+  .sp-row { grid-template-columns: 7.5em minmax(0, 1fr) 4.5em; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a href="index.html">← ポートフォリオに戻る</a>
+    <span>業務自動化・AI活用サポート　古川 裕世</span>
+  </div>
+
+  <!-- 1. 何が手に入るか -->
+  <header class="hero">
+    <p class="eyebrow">Case 07 ・ ホームページとWeb予約</p>
+    <h1>ホームページから、<br><em>その場で予約確定</em>まで。</h1>
+    <p class="lead">美容室・ネイル・エステ向けに、お店の魅力が伝わるホームページと、空いている時間を選んで予約できる仕組み、お店用の管理画面をひとつにしました。サーバー代のかからない構成で始められます。</p>
+    <div class="actions">
+      <a class="btn" href="https://natura-salon.pages.dev" target="_blank" rel="noopener">デモのサロンを開く ↗</a>
+      <a class="link" href="#contact">相談する ↓</a>
+    </div>
+    <p class="note">デモは架空のサロン「natura」です。ホームページから予約画面まで、実際に動いているものをご覧いただけます。</p>
+    <div class="forwho"><b>こんな方へ</b>
+      <span class="chip">美容室・ネイル・エステの個人店</span>
+      <span class="chip">電話予約で施術の手が止まる</span>
+      <span class="chip">ホームページがない・古い</span>
+    </div>
+  </header>
+
+  <!-- 2. 悩み -->
+  <section class="sec" aria-labelledby="h-pain">
+    <div class="sec-head">
+      <p class="eyebrow">Before</p>
+      <h2 id="h-pain">予約の電話に、施術の手を止めていませんか</h2>
+    </div>
+    <ul class="pains">
+      <li>施術中に電話が鳴り、出られずに予約を逃す</li>
+      <li>夜や定休日に「予約したい」と思ったお客様を待たせてしまう</li>
+      <li>予約サイトの手数料や掲載料が、毎月の負担になっている</li>
+    </ul>
+  </section>
+
+  <!-- 3. 3つがひとつに -->
+  <section class="sec" aria-labelledby="h-parts">
+    <div class="sec-head">
+      <p class="eyebrow">What you get</p>
+      <h2 id="h-parts">ホームページ・予約・管理画面が、ひとつにつながります</h2>
+    </div>
+    <div class="parts">
+      <div class="part">
+        <span class="part-no">1</span>
+        <b>ホームページ</b>
+        <em>スマホで見やすい、清潔感のあるデザイン。メニューと料金（税込）・スタッフ・店舗情報・初めての方への案内まで。配色はお店に合わせて変えられます。</em>
+      </div>
+      <div class="part">
+        <span class="part-no">2</span>
+        <b>Web予約</b>
+        <em>会員登録なし。メニューを選ぶと空いている時間だけが出て、押せばその場で確定。確認メールから、お客様ご自身で変更・キャンセルもできます。</em>
+      </div>
+      <div class="part">
+        <span class="part-no">3</span>
+        <b>お店用の管理画面</b>
+        <em>今日の予約・次のお客様がひと目で。電話やDMで受けた予約もここから入れられ、Web予約と同じ台帳にまとまります。</em>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. お客様の流れ -->
+  <section class="sec" aria-labelledby="h-flow">
+    <div class="sec-head">
+      <p class="eyebrow">Flow</p>
+      <h2 id="h-flow">お客様は、スマホで4回押すだけ</h2>
+    </div>
+    <div class="phone-row">
+      <div class="phone" aria-label="予約画面の流れ（イメージ）">
+        <div class="ph-head">natura　ご予約</div>
+        <div class="ph-step on"><i>1</i><span>メニューを選ぶ</span><small>カット＋カラー　120分　13,200円〜</small></div>
+        <div class="ph-step on"><i>2</i><span>日にちを選ぶ</span><small>○ 空きあり ／ × 満席 ／ 休 定休日</small></div>
+        <div class="ph-step on"><i>3</i><span>空いている時間を選ぶ</span>
+          <div class="ph-times"><b>10:00</b><b class="sel">13:30</b><b>15:00</b><b>16:30</b></div>
+        </div>
+        <div class="ph-step on"><i>4</i><span>お名前と連絡先を入れて確定</span><small>会員登録はいりません</small></div>
+        <div class="ph-done">ご予約が確定しました ✓</div>
+      </div>
+      <ul class="after-list">
+        <li><b>すぐに確認メール</b><span>日時・メニュー・料金と、「ご予約の確認・変更・キャンセル」のリンク。お店にもお知らせが届きます。</span></li>
+        <li><b>前日にもう一度お知らせ</b><span>来店前日の夕方に、日時と来店時の注意事項をお送りします（無断キャンセル対策）。</span></li>
+        <li><b>変更・キャンセルはお客様ご自身で</b><span>決めた期限までは、メールのリンクから日時やメニューを変えられます。期限を過ぎたら、お電話の案内に切り替わります。</span></li>
+        <li><b>お店のGoogleカレンダーに自動で</b><span>予約が入ると予定が入り、変更で移動、キャンセルで消えます。スマホのカレンダーで今日の予定を確認できます。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. 速さ -->
+  <section class="sec" aria-labelledby="h-speed">
+    <div class="sec-head">
+      <p class="eyebrow">Speed</p>
+      <h2 id="h-speed">空き時間が出るまで、約7秒 → 約3秒に（2回目からは約1.4秒）</h2>
+      <p class="prose">予約画面が遅いと、スマホのお客様は途中でやめてしまいます。読み込み方を見直し、実際に測りながら速くしました。</p>
+    </div>
+    <div class="speed" role="img" aria-label="空き時間の表示までの時間：改善前 約7秒、改善後 初回 約3.1秒、2回目以降 約1.4秒">
+      <div class="sp-row"><span>改善前</span><i style="--w:100%"></i><b>約7秒</b></div>
+      <div class="sp-row"><span>改善後（初回）</span><i class="good" style="--w:44%"></i><b>約3.1秒</b></div>
+      <div class="sp-row"><span>改善後（2回目〜）</span><i class="good" style="--w:20%"></i><b>約1.4秒</b></div>
+    </div>
+    <p class="note">公開しているデモで実際に測った値です。通信の状況によって変わります。</p>
+  </section>
+
+  <!-- 6. お店の安心 -->
+  <section class="sec" aria-labelledby="h-safe">
+    <div class="sec-head">
+      <p class="eyebrow">Safety</p>
+      <h2 id="h-safe">お客様の情報とお店の予約を守る作り</h2>
+    </div>
+    <ol class="promises">
+      <li><b>同じ時間に二重の予約が入らない</b><span>確定の直前にもう一度空きを確かめます。電話の予約も、Web予約と同じ仕組みを通ります。</span></li>
+      <li><b>管理画面はお店の人だけ</b><span>お店のGoogleアカウントでログインしているときだけ開きます。お客様用の画面からは、ほかの方の情報は見えません。</span></li>
+      <li><b>変更用のリンクは、推測できない鍵つき</b><span>予約番号だけでは開けません。リンクから見えるのは日時・メニュー・料金だけで、電話番号やメールは出しません。</span></li>
+      <li><b>お客様の情報は、お店ごとに分けて保存</b><span>予約の台帳はお店のGoogleスプレッドシート。記録（ログ）にも名前や電話番号を残しません。</span></li>
+    </ol>
+  </section>
+
+  <!-- 7. 費用の考え方と確認 -->
+  <section class="sec" aria-labelledby="h-cost">
+    <div class="sec-head">
+      <p class="eyebrow">Running cost</p>
+      <h2 id="h-cost">サーバー代のかからない構成</h2>
+    </div>
+    <ol class="start">
+      <li><b>ホームページの公開</b><span>無料の公開サービス（Cloudflare Pages）を使います。</span></li>
+      <li><b>予約・台帳・メール</b><span>お店のGoogleアカウントの中で動きます（Googleのスプレッドシート・カレンダー・Gmail）。</span></li>
+      <li><b>独自ドメインも選べます</b><span>「お店の名前.jp」のようなアドレスにしたい場合は、取得と設定をお手伝いします（ドメイン代のみ別途）。</span></li>
+    </ol>
+    <p class="note">予約・確認メール・変更とキャンセル・カレンダーへの書き出し・管理画面は、Googleの本番環境とスマホで動作を確かめています。大事な決まり（二重予約の防止・本人以外は管理画面を開けない など）は、110項目の自動点検で毎回確認しています。</p>
+  </section>
+
+  <!-- 8. よくある質問 -->
+  <section class="sec" aria-labelledby="h-faq">
+    <div class="sec-head">
+      <p class="eyebrow">FAQ</p>
+      <h2 id="h-faq">よくあるご質問</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>パソコンが苦手でも使えますか？</summary>
+        <p>お店の方が使うのは、スマホで開ける管理画面だけです。予約の確認・電話予約の登録・キャンセルが、ボタンを押すだけでできます。使い方の説明書もお渡しします。</p>
+      </details>
+      <details>
+        <summary>写真や文章は、お店のものに変えられますか？</summary>
+        <p>はい。デモのイラストは、お店の写真に差し替えます。メニュー・料金・スタッフ紹介・配色も、お店に合わせて作ります。</p>
+      </details>
+      <details>
+        <summary>スタッフが何人かいても使えますか？</summary>
+        <p>今の版は、スタッフ1名・同時に1枠のお店向けです。複数のスタッフ・席に広げられるよう、データの形は最初から考えて作っています。人数の多いお店はご相談ください。</p>
+      </details>
+      <details>
+        <summary>費用はどれくらいかかりますか？</summary>
+        <p>制作・導入の費用と、月々の保守（更新や困ったときの対応）の費用をいただく形です。お店の規模とご希望を伺って、お見積りします。サーバー代はかからない構成です。</p>
+      </details>
+    </div>
+  </section>
+
+  <footer class="closing" id="contact">
+    <h2>まずは、デモのサロンを触ってみてください。</h2>
+    <p class="prose">「うちの店だったらどうなる？」を、30分の無料相談でお話しします。メニューと料金表があれば、それを見ながらご説明できます。</p>
+    <div class="actions">
+      <a class="btn" href="https://www.chatwork.com/2uzx9uftcqiow" target="_blank" rel="noopener">Chatworkで相談する</a>
+      <a class="link" href="https://natura-salon.pages.dev" target="_blank" rel="noopener">デモのサロンを開く ↗</a>
+    </div>
+  </footer>
+
+  <p class="back"><a class="link" href="index.html">← ほかの事例を見る</a></p>
+</div>
+<script>
+// ---- スマホでも言葉の途中で改行しないように、文節の切れ目にだけ改行の目印（<wbr>）を入れる ----
+// ブラウザに入っている日本語の単語の区切り（Intl.Segmenter）を使い、助詞・送りがな・句読点・かっこを前後の言葉にくっつけて文節にする。
+// あとから表示される文（デモの結果など）も同じように処理する。区切りの機能がない古いブラウザでは、今までどおり。
+(function () {
+  if (!window.Intl || !Intl.Segmenter) return;
+  var seg = new Intl.Segmenter("ja", { granularity: "word" });
+  var KANJI = /[㐀-鿿々〆]/, KATA = /[ァ-ヺー]/; // カタカナ（中黒「・」は含めない）
+  var HIRA_ONLY = /^[ぁ-ゟー]+$/;
+  var OPEN_END = /[「『（(［\[【〈《“‘¥￥#＃]$/;               // この文字で終わったら、次とくっつける
+  var NO_START = /^[、。，．,.・：:；;？?！!」』）)］\]】〉》”’ー〜～…%％]/; // この文字は行の頭に来ないよう前にくっつける
+  var BREAK_END = /[、。，．！？!?\s]$/;
+  var JP = /[぀-ヿ㐀-鿿]/;
+  var SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, CODE: 1, PRE: 1, SVG: 1, TITLE: 1 };
+  var done = new WeakSet();
+
+  function phrases(text) {
+    var out = [];
+    Array.from(seg.segment(text), function (s) { return s.segment; }).forEach(function (w) {
+      var last = out[out.length - 1];
+      if (last === undefined) { out.push(w); return; }
+      var l = last.slice(-1), f = w.charAt(0);
+      var core = last.replace(/[「『（(【〈《“‘\s]/g, "");
+      var join =
+        OPEN_END.test(last) || NO_START.test(w) || /^\s+$/.test(w) ||
+        (HIRA_ONLY.test(w) && !BREAK_END.test(last) && (w.length <= 3 || KANJI.test(l) || KATA.test(l))) || // 助詞・送りがな（「ばらばら」のような長い言葉は分ける）
+        ((KANJI.test(l) && KANJI.test(f)) || (KATA.test(l) && KATA.test(f))) ||   // 漢字どうし・カタカナどうし
+        ((KANJI.test(l) || KATA.test(l)) && (KANJI.test(f) || KATA.test(f)) && (last + w).length <= 7) || // 「シフト作成」「月次レポート」（長くなりすぎない範囲）
+        (/[0-9０-９]$/.test(last) && (KANJI.test(f) || /^[%％]/.test(w))) ||       // 「13名」「26%」
+        (/^[0-9０-９]/.test(w) && KANJI.test(l) && core.length <= 1) ||           // 「月8日」「約0.2円」
+        (core.length <= 2 && !BREAK_END.test(last) && !/[A-Za-z0-9]$/.test(last)); // 「あの人」のように短い言葉は次とつなぐ
+      if (join) out[out.length - 1] += w; else out.push(w);
+    });
+    return out;
+  }
+
+  function processText(node) {
+    if (done.has(node)) return;
+    done.add(node);
+    var text = node.data;
+    if (text.length < 4 || !JP.test(text)) return;
+    var p = node.parentNode;
+    for (var a = p; a && a !== document.body; a = a.parentNode) {
+      if (SKIP[a.nodeName.toUpperCase()] || (a.classList && a.classList.contains("cal"))) return; // 予約カレンダーの細い枠は、今までどおり1文字ずつ折り返す
+    }
+    var parts = phrases(text);
+    p.classList && p.classList.add("bx");
+    if (parts.length < 2) return;
+    var frag = document.createDocumentFragment();
+    parts.forEach(function (s, i) {
+      if (i) frag.appendChild(document.createElement("wbr"));
+      // 閉じかっこのすぐ後ろで改行されないよう、見えないつなぎの文字を入れる（「戻った」｜と → 「戻った」と）
+      var t = document.createTextNode(s.replace(/([」』）)】〉》])(?=[^\s])/g, "$1⁠"));
+      done.add(t);
+      frag.appendChild(t);
+    });
+    p.replaceChild(frag, node);
+  }
+
+  function processTree(root) {
+    if (root.nodeType === 3) { processText(root); return; }
+    if (root.nodeType !== 1 || SKIP[root.nodeName.toUpperCase()]) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [], n;
+    while ((n = walker.nextNode())) list.push(n);
+    list.forEach(processText);
+  }
+
+  var observer = new MutationObserver(function (records) {
+    observer.disconnect();
+    records.forEach(function (r) {
+      if (r.type === "characterData") { done.delete(r.target); processText(r.target); }
+      else Array.prototype.forEach.call(r.addedNodes, processTree);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  processTree(document.body);
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+</body>
+</html>
